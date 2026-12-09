@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+
+# 抓取产物与含联系方式的原始库不入库
+data/*.db
+data/*.db-journal
+data/*.json
+data/*.csv
+site/

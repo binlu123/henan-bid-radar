@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}{{ company.name }} · 企业画像 · 豫采雷达{% endblock %}
+{% block content %}
+<section class="hero-detail">
+  <div class="wrap">
+    <div class="crumbs"><a href="{{ root }}index.html">数据总览</a> / <a href="{{ root }}companies.html">企业库</a></div>
+    <h1>{{ company.name }}</h1>
+    <div class="detail-badges">
+      <span class="badge {{ company.intent_class }}">关注度 {{ company.intent }}</span>
+      <span class="badge badge-city">中标 {{ company.count }} 次</span>
+      <span class="badge badge-cat">{% if company.total_amount %}累计 {{ '%.1f'|format(company.total_amount) }} 万元{% else %}金额未披露{% endif %}</span>
+      <span class="badge badge-result">最近中标 {{ company.latest or '—' }}</span>
+    </div>
+  </div>
+</section>
+
+<div class="wrap section">
+  <div class="detail-grid">
+    <div class="detail-main">
+      <div class="panel">
+        <h2>中标记录</h2>
+        <div class="table-wrap">
+          <table class="data" style="min-width:640px;">
+            <thead>
+              <tr><th>日期</th><th>项目名称</th><th>地区</th><th>类别</th><th>金额</th></tr>
+            </thead>
+            <tbody>
+              {% for record in company.records %}
+              <tr>
+                <td class="nowrap muted">{{ record.publish_date }}</td>
+                <td>
+                  {% if record.project_id %}
+                  <a href="{{ record.detail_url or (root ~ 'project/' ~ record.project_id ~ '.html') }}">{{ record.title }}</a>
+                  {% else %}
+                  {{ record.title }}
+                  {% endif %}
+                </td>
+                <td class="nowrap">{{ record.city }}</td>
+                <td class="nowrap">{{ record.category }}</td>
+                <td class="nowrap amount">{% if record.amount_wan %}{{ '%.1f'|format(record.amount_wan) }} 万{% else %}—{% endif %}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>合作 / 竞争研判</h2>
+        {% if company.intent == '高' %}
+        <p style="font-size:13px;color:#33455f;margin-top:0;">
+          该企业近期中标活跃、金额较大，建议列为重点竞争对手或优先合作对象。
+          可重点分析其中标项目的报价策略、资质组合与区域布局，寻找差异化切入点或联合投标机会。
+        </p>
+        {% elif company.intent == '中' %}
+        <p style="font-size:13px;color:#33455f;margin-top:0;">
+          该企业有一定中标记录，处于持续拓展阶段。建议保持关注，在其优势区域和类别中评估竞争压力，
+          同时可探索分包、联合体或供应链合作。
+        </p>
+        {% else %}
+        <p style="font-size:13px;color:#33455f;margin-top:0;">
+          当前公开中标记录较少，关注度较低。可作为潜在合作备选，但需补充工商、资质与履约信息后再判断。
+        </p>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="detail-side">
+      <div class="panel">
+        <h2>活跃区域</h2>
+        <div class="chips">
+          {% for city in company.cities %}<span class="chip">{{ city }}</span>{% endfor %}
+        </div>
+      </div>
+      <div class="panel">
+        <h2>主要类别</h2>
+        <div class="chips">
+          {% for category in company.categories %}<span class="chip">{{ category }}</span>{% endfor %}
+        </div>
+      </div>
+      <div class="panel">
+        <h2>数据说明</h2>
+        <p style="font-size:12px;color:#33455f;margin-top:0;">
+          企业画像基于公开结果公告自动聚合，可能因公告未披露金额、联合体中标、
+          企业更名等原因存在遗漏。建议结合国家企业信用信息公示系统、四库一平台等渠道交叉验证。
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

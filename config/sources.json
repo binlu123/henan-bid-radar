@@ -1,0 +1,103 @@
+{
+  "lookback_days": 365,
+  "request": {
+    "timeout": 25,
+    "delay_seconds": 1.2,
+    "retries": 2
+  },
+  "provincial": {
+    "enabled": true,
+    "name": "河南省政府采购网",
+    "base": "https://zfcg.henan.gov.cn",
+    "home": "https://zfcg.henan.gov.cn/",
+    "search_path": "/henan/search",
+    "keywords": [
+      "办公用品", "打印机", "硒鼓", "墨盒",
+      "复印纸", "复印机耗材", "格之格", "奔图"
+    ],
+    "max_items": 100
+  },
+  "epoint_sites": [
+    {
+      "enabled": true,
+      "name": "郑州市公共资源交易中心",
+      "city": "郑州市",
+      "base": "https://zzggzy.zhengzhou.gov.cn",
+      "cnum": "012",
+      "page_size": 30,
+      "keywords": [
+        "办公用品", "打印机", "硒鼓", "墨盒",
+        "复印纸", "复印机耗材", "格之格", "奔图"
+      ],
+      "categories": [
+        { "code": "004001", "name": "建设工程招标公告", "type": "tender" },
+        { "code": "005001", "name": "政府采购采购公告", "type": "tender" },
+        { "code": "004003", "name": "建设工程结果公示", "type": "award" },
+        { "code": "005003", "name": "政府采购结果公告", "type": "award" }
+      ]
+    },
+    {
+      "enabled": true,
+      "name": "南阳市公共资源交易中心",
+      "city": "南阳市",
+      "base": "https://ggzyjy.nanyang.gov.cn",
+      "cnum": "001",
+      "page_size": 30,
+      "keywords": [
+        "办公用品", "打印机", "硒鼓", "墨盒",
+        "复印纸", "复印机耗材", "格之格", "奔图"
+      ],
+      "categories": [
+        { "code": "002001002", "name": "建设工程招标公告", "type": "tender" },
+        { "code": "002002001", "name": "政府采购采购公告", "type": "tender" },
+        { "code": "002001005", "name": "建设工程中标结果", "type": "award" },
+        { "code": "002002003", "name": "政府采购中标公告", "type": "award" }
+      ]
+    },
+    {
+      "enabled": true,
+      "name": "洛阳市公共资源交易中心",
+      "city": "洛阳市",
+      "base": "https://lyggzyjy.ly.gov.cn",
+      "cnum": "001",
+      "page_size": 30,
+      "keywords": ["办公用品", "打印机", "硒鼓", "墨盒", "复印纸", "复印机耗材", "格之格", "奔图"]
+    },
+    {
+      "enabled": true,
+      "name": "安阳市公共资源交易中心",
+      "city": "安阳市",
+      "base": "https://ggzy.anyang.gov.cn",
+      "cnum": "001",
+      "page_size": 30,
+      "keywords": ["办公用品", "打印机", "硒鼓", "墨盒", "复印纸", "复印机耗材", "格之格", "奔图"]
+    },
+    {
+      "enabled": true,
+      "name": "新乡市公共资源交易中心",
+      "city": "新乡市",
+      "base": "https://ggzy.xinxiang.gov.cn",
+      "cnum": "001",
+      "page_size": 30,
+      "keywords": ["办公用品", "打印机", "硒鼓", "墨盒", "复印纸", "复印机耗材", "格之格", "奔图"]
+    },
+    {
+      "enabled": true,
+      "name": "焦作市公共资源交易中心",
+      "city": "焦作市",
+      "base": "https://ggzy.jiaozuo.gov.cn",
+      "cnum": "001",
+      "page_size": 30,
+      "keywords": ["办公用品", "打印机", "硒鼓", "墨盒", "复印纸", "复印机耗材", "格之格", "奔图"]
+    },
+    {
+      "enabled": true,
+      "name": "许昌市公共资源交易中心",
+      "city": "许昌市",
+      "base": "https://ggzy.xuchang.gov.cn",
+      "cnum": "001",
+      "page_size": 30,
+      "keywords": ["办公用品", "打印机", "硒鼓", "墨盒", "复印纸", "复印机耗材", "格之格", "奔图"]
+    }
+  ]
+}

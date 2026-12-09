@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% block title %}平台价格监控 · 格之格·豫采雷达{% endblock %}
+{% block content %}
+<div class="wrap">
+  <section class="section section-top">
+    <div class="section-head">
+      <div>
+        <h2>平台价格监控</h2>
+        <p>只呈现当前可公开监控的平台：史泰博、领先未来。其余平台需登录、浏览器渲染或接口授权，暂不展示。</p>
+      </div>
+      <a class="more" href="{{ root }}data/platform_products.csv" download>导出 CSV →</a>
+    </div>
+    <div class="kpi-grid kpi-4">
+      <div class="kpi">
+        <div class="kpi-label">可监控平台</div>
+        <div class="kpi-value">{{ platform_stats.total }}<span>个</span></div>
+        <div class="kpi-foot">另有 {{ platform_stats.hidden }} 个需登录或接口授权</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">有效价格</div>
+        <div class="kpi-value">{{ platform_stats.priced }}<span>条</span></div>
+        <div class="kpi-foot">可直接用于比价</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">已采商品</div>
+        <div class="kpi-value">{{ platform_stats.products }}<span>条</span></div>
+        <div class="kpi-foot">按关键词增量去重</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">覆盖品牌</div>
+        <div class="kpi-value">{{ platform_stats.brands }}<span>个</span></div>
+        <div class="kpi-foot">含格之格、奔图、惠普、佳能等</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <div>
+        <h2>可监控平台</h2>
+        <p>当前仅展示无需登录、可直接采集公开价格的平台。其余平台已记录在配置中，待获得账号授权或接口后再开放。</p>
+      </div>
+    </div>
+    <div class="card table-card">
+      <div class="table-wrap">
+        <table class="data platform-status-table">
+          <thead>
+            <tr><th>平台</th><th>主体</th><th>状态</th><th>公开价格</th><th>已采</th><th>采集方式与说明</th><th>最近采集</th></tr>
+          </thead>
+          <tbody>
+            {% for p in platforms %}
+            <tr>
+              <td class="nowrap"><b>{{ p.name }}</b></td>
+              <td class="muted">{{ p.company }}</td>
+              <td class="nowrap"><span class="status {{ p.status_class }}">{{ p.status_label }}</span></td>
+              <td class="nowrap">{{ '是' if p.price_visible else '否' }}</td>
+              <td class="nowrap amount">{{ p.run_count or '—' }}</td>
+              <td class="platform-note">{{ p.note }}</td>
+              <td class="nowrap muted">{{ p.latest or '—' }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <div>
+        <h2>公开价格明细</h2>
+        <p>来自史泰博、领先未来的公开商品页，价格与计价单位随页面实时变化，仅供内部比价参考。</p>
+      </div>
+    </div>
+    <div class="card table-card">
+      <div class="table-toolbar">
+        <select id="platformFilter">
+          <option value="">全部平台</option>
+          {% for name in platform_products|map(attribute='platform_name')|unique %}
+          <option value="{{ name }}">{{ name }}</option>
+          {% endfor %}
+        </select>
+        <input id="platformSearch" class="search" type="search" placeholder="搜索品牌或商品名称" />
+        <span id="platformCount" class="count"></span>
+      </div>
+      <div class="table-wrap">
+        <table class="data" id="platformTable">
+          <thead>
+            <tr><th>平台</th><th>品牌</th><th>商品名称</th><th>价格</th><th>单位</th><th>商品编号</th><th>命中关键词</th></tr>
+          </thead>
+          <tbody>
+            {% for p in platform_products %}
+            <tr data-platform="{{ p.platform_name }}" data-text="{{ (p.platform_name ~ ' ' ~ (p.brand or '') ~ ' ' ~ p.title)|lower }}">
+              <td class="nowrap">{{ p.platform_name }}</td>
+              <td class="nowrap">{{ p.brand or '—' }}</td>
+              <td class="title-cell"><a href="{{ p.url }}" target="_blank" rel="noopener noreferrer">{{ p.title }}</a></td>
+              <td class="nowrap amount">{% if p.price is not none %}¥{{ '%.2f'|format(p.price) }}{% else %}—{% endif %}</td>
+              <td class="nowrap">{{ p.unit or '—' }}</td>
+              <td class="nowrap muted">{{ p.sku }}</td>
+              <td class="nowrap">{{ p.keyword }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="7" class="muted">暂无平台价格数据，运行 scripts/run_platforms.py 后生成。</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const pFilter = document.getElementById("platformFilter");
+  const pSearch = document.getElementById("platformSearch");
+  const pCount = document.getElementById("platformCount");
+  const pRows = Array.from(document.querySelectorAll("#platformTable tbody tr[data-platform]"));
+
+  function applyPlatformFilter() {
+    const platform = pFilter ? pFilter.value : "";
+    const keyword = (pSearch ? pSearch.value : "").trim().toLowerCase();
+    let shown = 0;
+    pRows.forEach((row) => {
+      const okPlatform = !platform || row.dataset.platform === platform;
+      const okKeyword = !keyword || (row.dataset.text || "").includes(keyword);
+      const visible = okPlatform && okKeyword;
+      row.style.display = visible ? "" : "none";
+      if (visible) shown += 1;
+    });
+    if (pCount) pCount.textContent = `显示 ${shown} / ${pRows.length} 条`;
+  }
+
+  if (pFilter) pFilter.addEventListener("change", applyPlatformFilter);
+  if (pSearch) pSearch.addEventListener("input", applyPlatformFilter);
+  applyPlatformFilter();
+</script>
+{% endblock %}

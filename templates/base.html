@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{% block title %}格之格·豫采雷达 · 河南办公集采情报{% endblock %}</title>
+  <meta name="description" content="面向格之格河南办事处新品类业务的办公用品、打印机、耗材与复印纸招投标情报，含品牌提及、采购需求与跟进优先级分析。" />
+  <link rel="stylesheet" href="{{ root }}assets/style.css" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231d4ed8'/%3E%3Cpath d='M16 40l10-10 8 8 14-16' stroke='white' stroke-width='5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="{{ root }}index.html">
+      <span class="brand-mark">G&G</span>
+      <span>格之格·豫采雷达<small>HENAN OFFICE BID RADAR</small></span>
+    </a>
+    <nav class="nav">
+      <a href="{{ root }}index.html" class="{{ 'active' if active == 'home' else '' }}">数据总览</a>
+      <a href="{{ root }}projects.html" class="{{ 'active' if active == 'projects' else '' }}">项目库</a>
+      <a href="{{ root }}platforms.html" class="{{ 'active' if active == 'platforms' else '' }}">平台价格</a>
+      <a href="{{ root }}companies.html" class="{{ 'active' if active == 'companies' else '' }}">企业库</a>
+      <a href="{{ root }}about.html" class="{{ 'active' if active == 'about' else '' }}">数据说明</a>
+    </nav>
+    <div class="header-meta">数据更新<br /><b>{{ generated_at }}</b></div>
+  </div>
+</header>
+
+<div class="news-ticker">
+  <div class="wrap ticker-inner">
+    <span class="ticker-label"><i></i>实时行业动态</span>
+    <div class="ticker-viewport">
+      <div class="ticker-track">
+        {% for _ in range(2) %}
+        {% for p in ticker_items %}
+        <a href="{{ p.detail_url }}">
+          <span class="ticker-industry">{{ p.industries|join(' / ') if p.industries else (p.focus_category or '办公集采') }}</span>
+          {{ p.title }}
+          <span class="ticker-date">{{ p.publish_date }}</span>
+        </a>
+        {% endfor %}
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<main>
+{% block content %}{% endblock %}
+</main>
+
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <div>
+      <b>格之格·豫采雷达</b> · 河南办公集采情报 ·
+      聚焦办公用品、激光/多功能打印机、打印机与复印机耗材、复印纸公开招投标公告
+    </div>
+    <div>
+      仅供内部商机研判参考，不构成投标建议 ·
+      <a href="{{ root }}about.html">数据与合规说明</a>
+    </div>
+  </div>
+</footer>
+
+<button id="refreshToast" class="refresh-toast" type="button">数据已更新，点击刷新</button>
+<script>
+(function () {
+  const toast = document.getElementById("refreshToast");
+  if (!toast) return;
+  const endpoint = "{{ root }}data/last_update.json";
+  let current = null;
+  toast.addEventListener("click", () => location.reload());
+  async function check() {
+    try {
+      const res = await fetch(endpoint + "?t=" + Date.now(), { cache: "no-store" });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (!current) { current = data.updated_at; return; }
+      if (data.updated_at && data.updated_at !== current) toast.classList.add("show");
+    } catch (e) {}
+  }
+  setTimeout(check, 5000);
+  setInterval(check, 60000);
+})();
+</script>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,309 @@
+{% extends "base.html" %}
+{% block title %}数据总览 · 格之格·豫采雷达{% endblock %}
+{% block content %}
+<div class="wrap">
+  <div class="kpi-grid">
+    <div class="kpi">
+      <div class="kpi-label">办公相关公告</div>
+      <div class="kpi-value">{{ stats.total }}<span>条</span></div>
+      <div class="kpi-foot">已过滤非办公类项目</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">正在招标</div>
+      <div class="kpi-value">{{ stats.open }}<span>条</span></div>
+      <div class="kpi-foot">未过投标截止时间</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">高优先级商机</div>
+      <div class="kpi-value">{{ stats.high }}<span>条</span></div>
+      <div class="kpi-foot">评分 ≥ 70，建议优先跟进</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">格之格提及</div>
+      <div class="kpi-value">{{ stats.brand_gg }}<span>条</span></div>
+      <div class="kpi-foot">公告明确出现自有品牌</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">奔图提及</div>
+      <div class="kpi-value">{{ stats.brand_pantum }}<span>条</span></div>
+      <div class="kpi-foot">关注耗材配套与替换</div>
+    </div>
+  </div>
+
+  <section class="section">
+    <div class="section-head">
+      <div>
+        <h2>态势总览</h2>
+        <p>公告发布趋势、地区分布与跟进优先级结构</p>
+      </div>
+    </div>
+    <div class="chart-grid">
+      <div class="card">
+        <h3>近 14 天公告发布趋势</h3>
+        <div class="sub">按公告发布日期统计</div>
+        <div id="trendChart" class="chart"></div>
+      </div>
+      <div class="card">
+        <h3>跟进优先级分布</h3>
+        <div class="sub">仅统计招标/采购公告</div>
+        <div id="gradeChart" class="chart"></div>
+      </div>
+      <div class="card">
+        <h3>地区分布 TOP 10</h3>
+        <div class="sub">按采购单位所在地归类</div>
+        <div id="cityChart" class="chart small"></div>
+      </div>
+      <div class="card">
+        <h3>办公品类分布</h3>
+        <div class="sub">按筛出的主品类统计</div>
+        <div id="categoryChart" class="chart small"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <div>
+        <h2>八大行业关注窗口</h2>
+        <p>按党政机关、军队武警、银行金融、能源化工、铁路交通、烟草专卖、通信运营商、医疗教育实时归集</p>
+      </div>
+    </div>
+    <div class="industry-grid">
+      {% for w in industry_windows %}
+      <a class="industry-card" href="{{ root }}projects.html?industry={{ w.name }}">
+        <div class="industry-head"><span>{{ w.name }}</span><b>{{ w.count }}</b></div>
+        <div class="industry-latest">
+          {% for p in w.projects %}
+          <div>{{ p.title }}</div>
+          {% else %}
+          <div class="muted">暂无匹配公告</div>
+          {% endfor %}
+        </div>
+        <div class="industry-foot">最近更新 {{ w.latest or '—' }}</div>
+      </a>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <div>
+        <h2>高优先级商机</h2>
+        <p>综合预算规模、截止时间、采购需求完整度与能力匹配度评分</p>
+      </div>
+      <a class="more" href="{{ root }}projects.html?grade=高">查看全部 →</a>
+    </div>
+    <div class="opp-list">
+      {% for p in high_projects %}
+      <a class="opp" href="{{ p.detail_url }}">
+        <div class="opp-score"><b>{{ p.score }}</b><span>{{ p.grade }}优先级</span></div>
+        <div>
+          <div class="opp-title">{{ p.title }}</div>
+          <div class="opp-meta">
+            <span>采购单位 <b>{{ p.buyer or '未提取' }}</b></span>
+            <span>{{ p.city or '省本级' }}</span>
+            <span>{{ p.focus_category or p.category }}</span>
+            <span>截止 <b>{{ p.deadline or '见公告' }}</b></span>
+            {% if p.contact %}<span>联系人 <b>{{ p.contact }}</b></span>{% endif %}
+            {% for brand in p.brand_hits %}<span class="badge badge-brand">{{ brand }}</span>{% endfor %}
+          </div>
+        </div>
+        <div class="opp-budget">
+          预算
+          <b>{% if p.budget_wan %}{{ '%.1f'|format(p.budget_wan) }} 万{% else %}待确认{% endif %}</b>
+          <span>{{ p.publish_date }}</span>
+        </div>
+      </a>
+      {% else %}
+      <div class="card empty">暂无高优先级项目，等待下一轮同步。</div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <div>
+        <h2>最新公告</h2>
+        <p>来自各数据源的最新公开公告</p>
+      </div>
+      <a class="more" href="{{ root }}projects.html">进入项目库 →</a>
+    </div>
+    <div class="card table-card">
+      <div class="table-wrap">
+        <table class="data">
+          <thead>
+            <tr>
+              <th>发布日期</th><th>优先级</th><th>公告标题</th><th>品类</th><th>地区</th>
+              <th>采购单位</th><th>预算</th><th>截止时间</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for p in latest_projects %}
+            <tr>
+              <td class="nowrap muted">{{ p.publish_date }}</td>
+              <td class="nowrap"><span class="badge {{ p.grade_class }}">{{ p.grade }}</span></td>
+              <td class="title-cell">
+                <a href="{{ p.detail_url }}">{{ p.title }}</a>
+                <div class="muted">
+                  {{ p.focus_category or '办公相关' }}
+                  {% for brand in p.brand_hits %}<span class="badge badge-brand">{{ brand }}</span>{% endfor %}
+                </div>
+              </td>
+              <td class="nowrap">{{ p.focus_category or '—' }}</td>
+              <td class="nowrap">{{ p.city }}</td>
+              <td>{{ p.buyer or '—' }}</td>
+              <td class="nowrap amount">{% if p.budget_wan %}{{ '%.1f'|format(p.budget_wan) }} 万{% else %}—{% endif %}</td>
+              <td class="nowrap">{{ p.deadline or '—' }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <div>
+        <h2>中标企业活跃榜</h2>
+        <p>根据结果公告统计中标次数与金额，辅助判断竞争对手与合作对象</p>
+      </div>
+      <a class="more" href="{{ root }}companies.html">查看企业库 →</a>
+    </div>
+    <div class="cards">
+      {% for c in top_companies %}
+      <a class="company-card" href="{{ root }}company/{{ c.slug }}.html">
+        <div class="name">{{ c.name }}</div>
+        <div class="rows">
+          <span>中标次数 <b>{{ c.count }}</b></span>
+          <span>累计金额 <b>{% if c.total_amount %}{{ '%.1f'|format(c.total_amount) }} 万元{% else %}未披露{% endif %}</b></span>
+          <span>活跃地区 <b>{{ c.cities|join('、') or '—' }}</b></span>
+        </div>
+        <div class="foot">
+          <span class="badge {{ c.intent_class }}">关注度 {{ c.intent }}</span>
+          <span class="muted">最近 {{ c.latest or '—' }}</span>
+        </div>
+      </a>
+      {% else %}
+      <div class="card empty">暂无中标企业数据。</div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="card">
+      <h3>数据源状态</h3>
+      <div class="sub">当前接入的公开信息源</div>
+      <div class="source-list">
+        {% for s in sources %}
+        <div class="source-item">
+          <span><i class="dot"></i>{{ s.name }}</span>
+          <span class="muted">{{ s.category }} · {{ s.count }} 条</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const CHART_DATA = {{ chart_data|tojson }};
+  const rootPrefix = "{{ root }}";
+
+  function initCharts() {
+    if (typeof echarts === "undefined") return;
+    const textColor = "#667792";
+    const axisLine = "#e3e9f2";
+
+    const trend = echarts.init(document.getElementById("trendChart"));
+    trend.setOption({
+      grid: { left: 40, right: 18, top: 20, bottom: 30 },
+      tooltip: { trigger: "axis" },
+      xAxis: {
+        type: "category", data: CHART_DATA.trend.labels,
+        axisLine: { lineStyle: { color: axisLine } },
+        axisLabel: { color: textColor, fontSize: 10 }
+      },
+      yAxis: {
+        type: "value", splitLine: { lineStyle: { color: "#f0f3f8" } },
+        axisLabel: { color: textColor, fontSize: 10 }
+      },
+      series: [{
+        type: "line", data: CHART_DATA.trend.values, smooth: true,
+        symbolSize: 6, lineStyle: { width: 3, color: "#1d4ed8" },
+        itemStyle: { color: "#1d4ed8" },
+        areaStyle: {
+          color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+            { offset: 0, color: "rgba(29,78,216,.28)" },
+            { offset: 1, color: "rgba(29,78,216,.02)" }
+          ])
+        }
+      }]
+    });
+
+    const grade = echarts.init(document.getElementById("gradeChart"));
+    grade.setOption({
+      tooltip: { trigger: "item" },
+      legend: { bottom: 0, textStyle: { color: textColor, fontSize: 11 } },
+      series: [{
+        type: "pie", radius: ["48%", "70%"], center: ["50%", "44%"],
+        avoidLabelOverlap: true,
+        itemStyle: { borderColor: "#fff", borderWidth: 2 },
+        label: { formatter: "{c} 条", color: textColor, fontSize: 10 },
+        data: CHART_DATA.grade.map((d, i) => ({
+          ...d,
+          itemStyle: { color: ["#dc2626", "#d97706", "#64748b"][i] }
+        }))
+      }]
+    });
+
+    const city = echarts.init(document.getElementById("cityChart"));
+    city.setOption({
+      grid: { left: 76, right: 24, top: 8, bottom: 20 },
+      tooltip: { trigger: "axis" },
+      xAxis: {
+        type: "value", splitLine: { lineStyle: { color: "#f0f3f8" } },
+        axisLabel: { color: textColor, fontSize: 10 }
+      },
+      yAxis: {
+        type: "category", data: CHART_DATA.city.labels.slice().reverse(),
+        axisLine: { lineStyle: { color: axisLine } },
+        axisLabel: { color: textColor, fontSize: 10 }
+      },
+      series: [{
+        type: "bar", data: CHART_DATA.city.values.slice().reverse(),
+        barWidth: 12,
+        itemStyle: { borderRadius: [0, 6, 6, 0], color: "#0e7490" }
+      }]
+    });
+
+    const category = echarts.init(document.getElementById("categoryChart"));
+    category.setOption({
+      grid: { left: 76, right: 24, top: 8, bottom: 20 },
+      tooltip: { trigger: "axis" },
+      xAxis: {
+        type: "value", splitLine: { lineStyle: { color: "#f0f3f8" } },
+        axisLabel: { color: textColor, fontSize: 10 }
+      },
+      yAxis: {
+        type: "category", data: CHART_DATA.category.labels.slice().reverse(),
+        axisLine: { lineStyle: { color: axisLine } },
+        axisLabel: { color: textColor, fontSize: 10 }
+      },
+      series: [{
+        type: "bar", data: CHART_DATA.category.values.slice().reverse(),
+        barWidth: 12,
+        itemStyle: { borderRadius: [0, 6, 6, 0], color: "#1d4ed8" }
+      }]
+    });
+
+    window.addEventListener("resize", () => {
+      trend.resize(); grade.resize(); city.resize(); category.resize();
+    });
+  }
+
+  initCharts();
+</script>
+{% endblock %}

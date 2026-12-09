@@ -1,0 +1,175 @@
+{
+  "keywords": ["格之格", "奔图", "硒鼓", "墨盒", "粉盒", "复印纸", "打印机"],
+  "request": {
+    "timeout": 25,
+    "delay_seconds": 1.5,
+    "pages_per_keyword": 1
+  },
+  "platforms": [
+    {
+      "id": "colipu",
+      "name": "科力普",
+      "company": "科力普科技集团股份有限公司",
+      "base": "https://www.colipu.com",
+      "status": "waf",
+      "adapter": "",
+      "price_visible": false,
+      "enabled": false,
+      "note": "全站阿里云 WAF JS 挑战，普通请求返回验证页；需无头浏览器或数据接口合作。"
+    },
+    {
+      "id": "staples",
+      "name": "史泰博",
+      "company": "史泰博（上海）有限公司",
+      "base": "https://www.stbchina.cn",
+      "status": "active",
+      "adapter": "staples",
+      "price_visible": true,
+      "enabled": true,
+      "note": "搜索页服务端渲染，公开商品名、编码与含税价格，可直接分页采集。"
+    },
+    {
+      "id": "comix",
+      "name": "齐心",
+      "company": "深圳齐心集团股份有限公司",
+      "base": "https://www.qx.com",
+      "status": "browser",
+      "adapter": "",
+      "price_visible": false,
+      "enabled": false,
+      "note": "前端 SPA + 阿里云验证码，价格与商品接口需登录态，建议走齐心开放接口。"
+    },
+    {
+      "id": "officemate",
+      "name": "欧菲斯",
+      "company": "欧菲斯集团股份有限公司",
+      "base": "https://www.officemate.cn",
+      "status": "browser",
+      "adapter": "",
+      "price_visible": false,
+      "enabled": false,
+      "note": "首页可访问，商品详情触发滑块/风控；价格需登录，建议授权或接口对接。"
+    },
+    {
+      "id": "deli",
+      "name": "得力",
+      "company": "得力集团有限公司",
+      "base": "https://b2b.nbdeli.com",
+      "status": "login",
+      "adapter": "",
+      "price_visible": false,
+      "enabled": false,
+      "note": "商城为 Vue 前端，数据接口需 prevToken/domain 请求头与登录态，价格不对游客公开。"
+    },
+    {
+      "id": "guangbo",
+      "name": "广博",
+      "company": "广博集团股份有限公司",
+      "base": "https://btob.guangbo.net",
+      "status": "login",
+      "adapter": "",
+      "price_visible": false,
+      "enabled": false,
+      "note": "商城搜索可返回商品，但价格需登录；robots 声明 Disallow: /。"
+    },
+    {
+      "id": "fulloffice",
+      "name": "全程速达",
+      "company": "全程速达科技有限公司",
+      "base": "https://www.fulloffice.cn",
+      "status": "login",
+      "adapter": "",
+      "price_visible": false,
+      "enabled": false,
+      "note": "搜索接口可用，商品列表不展示价格，价格需登录账号。"
+    },
+    {
+      "id": "zjmi",
+      "name": "浙江物产",
+      "company": "浙江物产电子商务有限公司",
+      "base": "https://www.zjmi-mall.com",
+      "status": "blocked",
+      "adapter": "",
+      "price_visible": false,
+      "enabled": false,
+      "note": "当前网络环境 TLS 握手失败，站点可能限制访问区域或协议；需换网络环境复核。"
+    },
+    {
+      "id": "xhgjmall",
+      "name": "咸亨国际",
+      "company": "咸亨国际科技股份有限公司",
+      "base": "https://www.xhgjmall.com",
+      "status": "waf",
+      "adapter": "",
+      "price_visible": false,
+      "enabled": false,
+      "note": "商城使用阿里云 WAF，普通请求返回挑战页；需浏览器或接口合作。"
+    },
+    {
+      "id": "jd",
+      "name": "京东",
+      "company": "京东集团",
+      "base": "https://www.jd.com",
+      "status": "browser",
+      "adapter": "",
+      "price_visible": true,
+      "enabled": false,
+      "note": "搜索请求被风控跳转验证页，价格接口有签名；需登录态或京东联盟/开放接口。"
+    },
+    {
+      "id": "lingxian",
+      "name": "领先未来",
+      "company": "领先未来科技集团有限公司",
+      "base": "https://www.66123123.com",
+      "status": "active",
+      "adapter": "lingxian",
+      "price_visible": true,
+      "enabled": true,
+      "note": "搜索与详情页服务端渲染，公开商品编号、计价单位与价格，可直接分页采集。"
+    },
+    {
+      "id": "yangcai",
+      "name": "阳采",
+      "company": "阳采集团有限公司",
+      "base": "https://www.ycw.cn",
+      "status": "login",
+      "adapter": "",
+      "price_visible": false,
+      "enabled": false,
+      "note": "搜索结果可见商品名，价格不展示；商品详情页返回 403，需登录态。"
+    },
+    {
+      "id": "suning",
+      "name": "苏宁",
+      "company": "苏宁易购集团",
+      "base": "https://www.suning.com",
+      "status": "browser",
+      "adapter": "",
+      "price_visible": true,
+      "enabled": false,
+      "note": "搜索页商品可见，价格由异步接口加载；需浏览器或价格接口签名。"
+    },
+    {
+      "id": "eascs",
+      "name": "怡亚通",
+      "company": "深圳市怡亚通供应链股份有限公司",
+      "base": "https://www.eascs.com",
+      "status": "blocked",
+      "adapter": "",
+      "price_visible": false,
+      "enabled": false,
+      "note": "官网跳转安全验证，无公开商品商城；采购数据需通过业务系统或授权接口。"
+    },
+    {
+      "id": "zkh",
+      "name": "震坤行",
+      "company": "震坤行工业超市（上海）有限公司",
+      "base": "https://www.zkh.com",
+      "status": "waf",
+      "adapter": "",
+      "price_visible": false,
+      "enabled": false,
+      "note": "桌面站阿里云 WAF；移动站可访问但接口路径被 robots 禁止，建议商务接口。"
+    }
+  ]
+}

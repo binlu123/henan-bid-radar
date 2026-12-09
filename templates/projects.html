@@ -1,0 +1,196 @@
+{% extends "base.html" %}
+{% block title %}办公集采项目库 · 格之格·豫采雷达{% endblock %}
+{% block content %}
+<section class="hero-detail">
+  <div class="wrap">
+    <div class="crumbs"><a href="{{ root }}index.html">数据总览</a> / 办公集采项目库</div>
+    <h1>办公集采招投标项目库</h1>
+    <div class="detail-badges">
+      <span class="badge badge-city">共 {{ stats.total }} 条办公相关公告</span>
+      <span class="badge badge-cat">覆盖 {{ stats.cities }} 个地区</span>
+      <span class="badge badge-result">更新于 {{ generated_at }}</span>
+    </div>
+  </div>
+</section>
+
+<div class="wrap section">
+  <div class="card table-card">
+    <div class="table-toolbar">
+      <input id="q" class="search" type="search" placeholder="搜索标题、采购单位、关键词…" />
+      <select id="type">
+        <option value="">全部公告</option>
+        <option value="tender" selected>招标/采购公告</option>
+        <option value="award">结果公告</option>
+        <option value="other">更正/其他</option>
+      </select>
+      <select id="city"><option value="">全部地区</option></select>
+      <select id="grade">
+        <option value="">全部优先级</option>
+        <option value="高">高</option>
+        <option value="中">中</option>
+        <option value="低">低</option>
+        <option value="结果">结果</option>
+      </select>
+      <select id="category"><option value="">全部品类</option></select>
+      <select id="brand">
+        <option value="">全部品牌提及</option>
+        <option value="格之格">格之格</option>
+        <option value="奔图">奔图</option>
+      </select>
+      <select id="industry"><option value="">全部行业</option></select>
+      <select id="sort">
+        <option value="date">最新发布</option>
+        <option value="score">评分最高</option>
+        <option value="budget">预算最高</option>
+        <option value="deadline">截止最近</option>
+      </select>
+      <label class="muted" style="font-size:12px;display:flex;align-items:center;gap:5px;">
+        <input id="openOnly" type="checkbox" checked /> 仅看未截止
+      </label>
+      <span id="count" class="count"></span>
+    </div>
+    <div class="table-wrap">
+      <table class="data">
+        <thead>
+          <tr>
+            <th>发布日期</th><th>优先级</th><th>公告标题</th><th>地区</th>
+            <th>品类</th><th>行业</th><th>采购单位</th><th>预算</th><th>截止时间</th><th>品牌</th><th>联系人</th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <div id="pager" class="pager"></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const PROJECTS = {{ projects_data|tojson }};
+  const PAGE_SIZE = 20;
+  let page = 1;
+  let filtered = [];
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (value) => String(value == null ? "" : value)
+    .replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+
+  function fillSelect(id, values) {
+    const select = $(id);
+    [...new Set(values.filter(Boolean))].sort().forEach(value => {
+      const option = document.createElement("option");
+      option.value = value;
+      option.textContent = value;
+      select.appendChild(option);
+    });
+  }
+  fillSelect("city", PROJECTS.map(p => p.city));
+  fillSelect("category", PROJECTS.map(p => p.focus_category));
+  fillSelect("industry", PROJECTS.flatMap(p => p.industries || []));
+
+  const params = new URLSearchParams(location.search);
+  if (params.get("grade")) $("grade").value = params.get("grade");
+  if (params.get("type")) $("type").value = params.get("type");
+  if (params.get("industry")) $("industry").value = params.get("industry");
+
+  function isOpen(p) {
+    if (p.notice_type !== "tender") return false;
+    if (!p.deadline) return true;
+    return p.deadline.slice(0, 10) >= new Date().toISOString().slice(0, 10);
+  }
+
+  function applyFilters() {
+    const q = $("q").value.trim().toLowerCase();
+    const type = $("type").value;
+    const city = $("city").value;
+    const grade = $("grade").value;
+    const category = $("category").value;
+    const brand = $("brand").value;
+    const industry = $("industry").value;
+    const openOnly = $("openOnly").checked;
+
+    filtered = PROJECTS.filter(p => {
+      if (type && p.notice_type !== type) return false;
+      if (city && p.city !== city) return false;
+      if (grade && p.grade !== grade) return false;
+      if (category && p.focus_category !== category) return false;
+      if (brand && !(p.brand_hits || []).includes(brand)) return false;
+      if (industry && !(p.industries || []).includes(industry)) return false;
+      if (openOnly && !isOpen(p)) return false;
+      if (q) {
+        const blob = [p.title, p.buyer, p.city, p.category, p.focus_category,
+          (p.tags || []).join(" "), (p.focus_tags || []).join(" "),
+          (p.brand_hits || []).join(" "), (p.industries || []).join(" ")]
+          .join(" ").toLowerCase();
+        if (!blob.includes(q)) return false;
+      }
+      return true;
+    });
+
+    const sort = $("sort").value;
+    filtered.sort((a, b) => {
+      if (sort === "score") return (b.score || 0) - (a.score || 0);
+      if (sort === "budget") return (b.budget_wan || 0) - (a.budget_wan || 0);
+      if (sort === "deadline") {
+        const av = a.deadline || "9999", bv = b.deadline || "9999";
+        return av.localeCompare(bv);
+      }
+      return String(b.publish_date).localeCompare(String(a.publish_date));
+    });
+
+    page = 1;
+    render();
+  }
+
+  function render() {
+    const start = (page - 1) * PAGE_SIZE;
+    const rows = filtered.slice(start, start + PAGE_SIZE);
+    $("count").textContent = `共 ${filtered.length} 条`;
+    $("rows").innerHTML = rows.map(p => `
+      <tr>
+        <td class="nowrap muted">${esc(p.publish_date || "—")}</td>
+        <td class="nowrap"><span class="badge ${esc(p.grade_class)}">${esc(p.grade)}</span></td>
+        <td class="title-cell">
+          <a href="${esc(p.detail_url)}">${esc(p.title)}</a>
+          <div class="muted">${esc(p.source_name)}${(p.focus_tags || []).length ? " · " + esc(p.focus_tags.join(" / ")) : ""}</div>
+        </td>
+        <td class="nowrap">${esc(p.city || "—")}</td>
+        <td class="nowrap">${esc(p.focus_category || "—")}</td>
+        <td class="nowrap">${(p.industries || []).map(i => `<span class="badge badge-industry">${esc(i)}</span>`).join(" ") || "—"}</td>
+        <td>${esc(p.buyer || "—")}</td>
+        <td class="nowrap amount">${p.budget_wan ? p.budget_wan.toFixed(1) + " 万" : "—"}</td>
+        <td class="nowrap">${esc(p.deadline || "—")}</td>
+        <td class="nowrap">${(p.brand_hits || []).map(b => `<span class="badge badge-brand">${esc(b)}</span>`).join(" ") || "—"}</td>
+        <td class="nowrap">${esc(p.contact || "—")}<div class="muted">${esc(p.phone || "")}</div></td>
+      </tr>
+    `).join("") || `<tr><td colspan="11" class="empty">没有符合条件的项目</td></tr>`;
+    renderPager();
+  }
+
+  function renderPager() {
+    const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+    let html = `<span>第 ${page} / ${pages} 页</span>`;
+    html += `<button ${page === 1 ? "disabled" : ""} data-page="${page - 1}">上一页</button>`;
+    const start = Math.max(1, Math.min(page - 2, pages - 4));
+    for (let i = start; i <= Math.min(pages, start + 4); i++) {
+      html += `<button class="${i === page ? "active" : ""}" data-page="${i}">${i}</button>`;
+    }
+    html += `<button ${page === pages ? "disabled" : ""} data-page="${page + 1}">下一页</button>`;
+    $("pager").innerHTML = html;
+    $("pager").querySelectorAll("button[data-page]").forEach(button => {
+      button.onclick = () => {
+        page = Number(button.dataset.page);
+        render();
+        window.scrollTo({ top: 260, behavior: "smooth" });
+      };
+    });
+  }
+
+  ["q", "type", "city", "grade", "category", "brand", "industry", "sort", "openOnly"].forEach(id => {
+    $(id).addEventListener(id === "q" ? "input" : "change", applyFilters);
+  });
+  applyFilters();
+</script>
+{% endblock %}

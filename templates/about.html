@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% block title %}数据与筛选说明 · 格之格·豫采雷达{% endblock %}
+{% block content %}
+<section class="hero-detail">
+  <div class="wrap">
+    <div class="crumbs"><a href="{{ root }}index.html">数据总览</a> / 数据说明</div>
+    <h1>办公集采筛选、品牌标注与评分说明</h1>
+    <div class="detail-badges">
+      <span class="badge badge-city">仅办公集采相关</span>
+      <span class="badge badge-cat">格之格 / 奔图标注</span>
+      <span class="badge badge-result">更新于 {{ generated_at }}</span>
+    </div>
+  </div>
+</section>
+
+<div class="wrap section">
+  <div class="detail-grid">
+    <div class="detail-main">
+      <div class="panel">
+        <h2>一、数据来源</h2>
+        <div class="source-list">
+          {% for s in sources %}
+          <div class="source-item">
+            <span><i class="dot"></i>{{ s.name }}</span>
+            <span class="muted">{{ s.category }} · {{ s.count }} 条</span>
+          </div>
+          {% endfor %}
+        </div>
+        <p style="font-size:12px;color:#33455f;margin:14px 0 0;">
+          当前版本接入河南省政府采购网（省级，覆盖全省采购单位）以及郑州市、南阳市公共资源交易中心。
+          其他地市交易中心可通过新增 Epoint 适配器配置接入，无需改动核心代码。
+          所有信息均来自互联网公开公告，系统不登录业务系统、不绕过验证码、不抓取非公开数据。
+        </p>
+      </div>
+
+      <div class="panel">
+        <h2>二、办公集采筛选口径</h2>
+        <p style="font-size:12px;color:#33455f;margin-top:0;">
+          系统以「格之格河南办事处新品类业务」为视角，只保留以下品类的招标/采购与结果公告：
+        </p>
+        <ul style="font-size:12px;color:#33455f;line-height:2;padding-left:18px;margin:8px 0 0;">
+          <li>办公用品：办公耗材、文具、书写工具、文件管理、桌面用品、办公设备等。</li>
+          <li>打印机：激光打印机、黑白/彩色激光、多功能打印机、打印复印一体机。</li>
+          <li>耗材：硒鼓、墨盒、墨粉、碳粉、粉盒、鼓组件、复印机耗材、复合机耗材等。</li>
+          <li>复印纸：复印纸、打印纸、静电复印纸、A4/A3 纸等。</li>
+          <li>品牌标注：公告中出现「格之格 / G&amp;G」或「奔图 / Pantum」时，在项目列表和详情页单独标注。</li>
+        </ul>
+        <p style="font-size:12px;color:#33455f;">
+          办公家具、空调、电脑、服务器、网络工程、物业、医疗设备、建筑工程等非目标品类会被过滤，
+          不进入项目库、企业库和评分。
+        </p>
+      </div>
+
+      <div class="panel">
+        <h2>三、跟进优先级评分方法</h2>
+        <p style="font-size:12px;color:#33455f;margin-top:0;">
+          评分满分 100 分，仅对办公集采相关的招标/采购公告评分；结果公告和更正公告用于竞争情报与复盘，不参与商机评分。
+        </p>
+        <table class="data" style="min-width:0;">
+          <thead><tr><th>维度</th><th>分值</th><th>说明</th></tr></thead>
+          <tbody>
+            <tr><td>品类相关度</td><td>最高 40</td><td>按办公用品/打印机/耗材/复印纸关键词命中程度计算</td></tr>
+            <tr><td>品牌提及</td><td>最高 20</td><td>提及格之格加 12 分；提及奔图加 8 分</td></tr>
+            <tr><td>预算规模</td><td>最高 18</td><td>≥200 万元得满分，≥50 万元进入重点关注</td></tr>
+            <tr><td>时间窗口</td><td>最高 15</td><td>距投标截止 ≥7 天得分最高，已截止不得分</td></tr>
+            <tr><td>联系信息</td><td>最高 12</td><td>同时提取到联系人和电话得满分</td></tr>
+            <tr><td>需求完整度</td><td>最高 8</td><td>公告正文与采购需求描述越完整得分越高</td></tr>
+            <tr><td>区域</td><td>最高 8</td><td>命中重点城市加分，其余地区给基础分</td></tr>
+          </tbody>
+        </table>
+        <p style="font-size:12px;color:#33455f;">
+          <b>等级：</b>高 ≥ 70 分；中 45–69 分；低 &lt; 45 分。
+          可通过修改 <code>config/profile.json</code> 调整品类关键词、品牌、预算阈值与重点城市。
+        </p>
+      </div>
+
+      <div class="panel">
+        <h2>四、字段提取说明</h2>
+        <p style="font-size:12px;color:#33455f;margin-top:0;">
+          系统使用规则 + 正则从公告正文提取采购单位、代理机构、预算金额、项目编号、采购方式、
+          投标截止时间、联系人、联系电话、采购需求与中标企业。不同网站公告模板差异较大，
+          个别字段可能缺失或识别偏差，重要项目请以公告原文为准。
+        </p>
+        <ul style="font-size:12px;color:#33455f;line-height:2;padding-left:18px;margin:8px 0 0;">
+          <li>预算金额统一换算为「万元」。</li>
+          <li>地区优先使用网站归属地，其次从采购单位和标题识别。</li>
+          <li>中标企业从结果公告的「成交情况/中标结果」段落提取，最多保留 5 家。</li>
+          <li>办公品类、品牌提及与业务提示由规则识别，品牌上下文会保留公告原文片段。</li>
+          <li>页面默认对手机号进行脱敏（如 138****1234），避免公开传播个人信息。</li>
+        </ul>
+      </div>
+
+      <div class="panel">
+        <h2>五、更新与运行方式</h2>
+        <p style="font-size:12px;color:#33455f;margin-top:0;">
+          生产环境建议使用 GitHub Actions 定时任务：每周一至周五 08:30–18:00（北京时间）每小时运行一次，
+          抓取 → 清洗 → 入库 → 评分 → 生成静态站点 → 发布到 GitHub Pages。
+          也可以部署在阿里云/腾讯云 2 核 2G 服务器，用 cron 定时执行同一套脚本。
+        </p>
+      </div>
+    </div>
+
+    <div class="detail-side">
+      <div class="panel">
+        <h2>合规与使用边界</h2>
+        <p style="font-size:12px;color:#33455f;margin-top:0;">
+          本系统仅聚合公开招标公告，用于内部商机研判。请遵守目标网站 robots 协议、服务条款与访问频率限制；
+          不得将数据用于骚扰、倒卖或非法营销。联系人信息来自公告原文，公开传播前应取得合法依据，
+          建议仅在内部使用并做脱敏处理。
+        </p>
+      </div>
+      <div class="panel">
+        <h2>免责声明</h2>
+        <p style="font-size:12px;color:#33455f;margin-top:0;">
+          公告信息可能变更、延期或撤销，系统展示内容存在时间差与识别误差。
+          投标前请务必核对原公告、采购文件及官方答疑，因使用本系统信息产生的决策风险由使用者自行承担。
+        </p>
+      </div>
+      <div class="panel">
+        <h2>技术栈</h2>
+        <div class="chips">
+          <span class="chip">Python 3</span>
+          <span class="chip">Requests</span>
+          <span class="chip">BeautifulSoup</span>
+          <span class="chip">SQLite</span>
+          <span class="chip">Jinja2</span>
+          <span class="chip">ECharts</span>
+          <span class="chip">GitHub Actions</span>
+          <span class="chip">GitHub Pages</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

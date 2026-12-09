@@ -1,0 +1,89 @@
+name: 河南招投标情报更新
+
+on:
+  schedule:
+    # 北京时间周一至周五 08:30–17:30，每小时一次（UTC 00:30–09:30）
+    - cron: "30 0-9 * * 1-5"
+    # 北京时间周一至周五 18:00（UTC 10:00）
+    - cron: "0 10 * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: henan-bid-radar
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: 检出仓库
+        uses: actions/checkout@v4
+
+      - name: 安装 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: 安装依赖
+        run: pip install -r requirements.txt
+
+      - name: 恢复增量数据库
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            data/bids.db
+            data/platforms.db
+          key: bids-db-${{ github.run_id }}
+          restore-keys: |
+            bids-db-
+
+      - name: 采集平台公开价格
+        continue-on-error: true
+        run: python scripts/run_platforms.py
+
+      - name: 抓取、分析并生成站点
+        env:
+          MASK_CONTACT: "1"
+          REQUEST_DELAY: "1.2"
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
+          LLM_MODEL: ${{ vars.LLM_MODEL }}
+          LLM_TOP_N: ${{ vars.LLM_TOP_N }}
+          FEISHU_WEBHOOK: ${{ secrets.FEISHU_WEBHOOK }}
+          PUBLIC_BASE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
+        run: python scripts/run.py
+
+      - name: 保存增量数据库缓存
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            data/bids.db
+            data/platforms.db
+          key: bids-db-${{ github.run_id }}
+
+      - name: 配置 Pages
+        uses: actions/configure-pages@v5
+
+      - name: 打包站点
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: update
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: 发布到 GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+{% block title %}{{ p.title }} · 格之格·豫采雷达{% endblock %}
+{% block content %}
+<section class="hero-detail">
+  <div class="wrap">
+    <div class="crumbs">
+      <a href="{{ root }}index.html">数据总览</a> /
+      <a href="{{ root }}projects.html">项目库</a> /
+      {{ p.city or '省本级' }}
+    </div>
+    <h1>{{ p.title }}</h1>
+    <div class="detail-badges">
+      <span class="badge {{ p.grade_class }}">{{ p.grade }}{% if p.grade != '结果' %}优先级{% endif %}</span>
+      <span class="badge badge-city">{{ p.city }}</span>
+      <span class="badge badge-cat">{{ p.focus_category or p.category }}</span>
+      {% for industry in p.industries %}<span class="badge badge-industry">{{ industry }}</span>{% endfor %}
+      {% for brand in p.brand_hits %}<span class="badge badge-brand">{{ brand }}</span>{% endfor %}
+      <span class="badge badge-source">{{ p.source_name }}</span>
+      <span class="badge badge-source">发布 {{ p.publish_date or '—' }}</span>
+    </div>
+  </div>
+</section>
+
+<div class="wrap section">
+  <div class="detail-grid">
+    <div class="detail-main">
+      <div class="panel">
+        <h2>项目信息</h2>
+        <dl class="kv">
+          <dt>采购单位</dt><dd>{{ p.buyer or '公告未明确' }}</dd>
+          <dt>代理机构</dt><dd>{{ p.agency or '公告未明确' }}</dd>
+          <dt>预算金额</dt><dd>{% if p.budget_wan %}{{ '%.2f'|format(p.budget_wan) }} 万元{% else %}公告未明确{% endif %}</dd>
+          <dt>投标截止</dt><dd>{{ p.deadline or '公告未提取到' }}</dd>
+          <dt>采购方式</dt><dd>{{ p.method or '—' }}</dd>
+          <dt>项目编号</dt><dd>{{ p.project_no or '—' }}</dd>
+          <dt>办公品类</dt><dd>{{ p.focus_category or '办公相关' }}（相关度 {{ p.focus_score or 0 }}）</dd>
+          <dt>品牌提及</dt><dd>{% if p.brand_hits %}{{ p.brand_hits|join('、') }}{% else %}未提及格之格/奔图{% endif %}</dd>
+          <dt>行业窗口</dt><dd>{% if p.industries %}{{ p.industries|join('、') }}{% else %}未识别{% endif %}</dd>
+          <dt>公告类型</dt><dd>{{ p.category }}（{{ p.notice_type }}）</dd>
+          <dt>信息首次发现</dt><dd>{{ p.first_seen or '—' }}</dd>
+          <dt>最近同步</dt><dd>{{ p.last_seen or '—' }}</dd>
+        </dl>
+      </div>
+
+      {% if p.opportunity_note %}
+      <div class="panel">
+        <h2>格之格业务视角</h2>
+        <p style="font-size:13px;color:#33455f;margin-top:0;">{{ p.opportunity_note }}</p>
+        {% if p.brand_context %}
+        <div class="notice" style="margin-top:10px;">
+          <b>公告中的品牌上下文：</b>
+          <ul style="margin:6px 0 0;padding-left:18px;line-height:1.9;">
+            {% for item in p.brand_context %}
+            <li><b>{{ item.brand }}</b>：{{ item.snippet }}</li>
+            {% endfor %}
+          </ul>
+        </div>
+        {% endif %}
+        <div class="notice">以上为规则识别结果，品牌型号、授权与投标资格请以公告原文和采购文件为准。</div>
+      </div>
+      {% endif %}
+
+      <div class="panel">
+        <h2>采购需求 / 公告摘要</h2>
+        {% if p.requirements %}
+        <div class="article-body">{{ p.requirements }}</div>
+        {% else %}
+        <div class="article-body">{{ p.summary or '公告未提供结构化采购需求，请查看原文。' }}</div>
+        {% endif %}
+        {% if p.tags %}
+        <div class="chips" style="margin-top:12px;">
+          {% for tag in p.tags %}<span class="chip">{{ tag }}</span>{% endfor %}
+        </div>
+        {% endif %}
+      </div>
+
+      {% if p.notice_type == 'tender' %}
+      <div class="panel">
+        <h2>跟进优先级评分</h2>
+        <div class="score-top">
+          <div><b>{{ p.score }}</b><span class="muted"> / 100</span></div>
+          <span class="badge {{ p.grade_class }}">{{ p.grade }}优先级</span>
+        </div>
+        <div class="score-bar"><i style="width: {{ p.score }}%"></i></div>
+        <ul class="reasons">
+          {% for reason in p.reasons %}<li>{{ reason }}</li>{% endfor %}
+        </ul>
+      </div>
+      {% endif %}
+
+      {% if p.ai_summary or p.ai_angle %}
+      <div class="panel">
+        <h2>AI 商机解读</h2>
+        {% if p.ai_summary %}<p style="font-size:13px;color:#33455f;margin-top:0;">{{ p.ai_summary }}</p>{% endif %}
+        {% if p.ai_angle %}<p style="font-size:13px;color:#33455f;"><b>合作切入点：</b>{{ p.ai_angle }}</p>{% endif %}
+        <div class="notice">由大模型基于公告正文生成，仅供参考，请以原公告为准。</div>
+      </div>
+      {% endif %}
+
+      {% if p.companies %}
+      <div class="panel">
+        <h2>中标 / 成交企业</h2>
+        <div class="chips">
+          {% for company in p.companies %}
+          <a class="chip" href="{{ root }}company/{{ company.slug }}.html">{{ company.name }}</a>
+          {% endfor %}
+        </div>
+        <div class="notice">企业信息从结果公告正文提取，金额与包件对应关系请以公告原文为准。</div>
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="detail-side">
+      <div class="panel">
+        <h2>联系信息</h2>
+        <div class="contact-box">
+          <div class="muted" style="font-size:11px;">公告联系人</div>
+          <div class="big">{{ p.contact or '公告未明确' }}</div>
+          {% if p.phone %}
+          <div class="phone">{{ p.phone }}</div>
+          {% else %}
+          <div class="muted" style="margin-top:6px;">未提取到联系电话</div>
+          {% endif %}
+          {% if p.agency %}
+          <div class="notice">代理机构：{{ p.agency }}</div>
+          {% endif %}
+          <div class="notice">
+            联系方式来自公告原文，页面默认脱敏展示。请通过正规渠道联系，
+            并核对项目报名与投标资格要求。
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>查看原文</h2>
+        <p style="font-size:12px;color:#33455f;margin-top:0;">
+          所有结构化字段均由系统自动提取，建议投标前核对原公告与采购文件。
+        </p>
+        <a class="more" href="{{ p.url }}" target="_blank" rel="noopener noreferrer">打开来源公告 →</a>
+      </div>
+
+      <div class="panel">
+        <h2>快捷操作</h2>
+        <div style="display:grid;gap:8px;">
+          <a href="{{ root }}projects.html?grade={{ p.grade }}">查看同优先级项目</a>
+          <a href="{{ root }}projects.html?city={{ p.city }}">查看 {{ p.city }} 项目</a>
+          <a href="{{ root }}companies.html">进入企业库</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

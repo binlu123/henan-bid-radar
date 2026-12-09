@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}企业库 · 豫采雷达{% endblock %}
+{% block content %}
+<section class="hero-detail">
+  <div class="wrap">
+    <div class="crumbs"><a href="{{ root }}index.html">数据总览</a> / 企业库</div>
+    <h1>中标企业画像</h1>
+    <div class="detail-badges">
+      <span class="badge badge-city">收录 {{ stats.companies }} 家企业</span>
+      <span class="badge badge-cat">基于结果公告统计</span>
+      <span class="badge badge-result">更新于 {{ generated_at }}</span>
+    </div>
+  </div>
+</section>
+
+<div class="wrap section">
+  <div class="card table-card">
+    <div class="table-toolbar">
+      <input id="q" class="search" type="search" placeholder="搜索企业名称、地区、类别…" />
+      <select id="intent">
+        <option value="">全部关注度</option>
+        <option value="高">高</option>
+        <option value="中">中</option>
+        <option value="低">低</option>
+      </select>
+      <select id="city"><option value="">全部地区</option></select>
+      <span id="count" class="count"></span>
+    </div>
+    <div style="padding:16px;">
+      <div id="cards" class="cards"></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:14px;">
+    <h3>关注度判定规则</h3>
+    <div class="sub">用于判断某企业是潜在合作伙伴还是主要竞争对手</div>
+    <div class="grid-2">
+      <div>
+        <p style="font-size:12px;color:#33475f;margin:0;">
+          <b>高：</b>近一年中标 ≥ 3 次，或累计中标金额 ≥ 500 万元。<br />
+          <b>中：</b>中标 2 次，或累计金额 ≥ 100 万元。<br />
+          <b>低：</b>中标 1 次且金额较低。
+        </p>
+      </div>
+      <div>
+        <p style="font-size:12px;color:#33475f;margin:0;">
+          中标记录来自公开结果公告，可能因公告未披露金额、联合体中标等原因不完整。
+          建议结合企业工商信息、资质与项目履约情况综合判断。
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const COMPANIES = {{ companies_data|tojson }};
+  const $ = (id) => document.getElementById(id);
+  const esc = (value) => String(value == null ? "" : value)
+    .replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+
+  function fillSelect(id, values) {
+    const select = $(id);
+    [...new Set(values.flat().filter(Boolean))].sort().forEach(value => {
+      const option = document.createElement("option");
+      option.value = value;
+      option.textContent = value;
+      select.appendChild(option);
+    });
+  }
+  fillSelect("city", COMPANIES.map(c => c.cities));
+
+  function render() {
+    const q = $("q").value.trim().toLowerCase();
+    const intent = $("intent").value;
+    const city = $("city").value;
+    const list = COMPANIES.filter(c => {
+      if (intent && c.intent !== intent) return false;
+      if (city && !(c.cities || []).includes(city)) return false;
+      if (q) {
+        const blob = [c.name, ...(c.cities || []), ...(c.categories || [])].join(" ").toLowerCase();
+        if (!blob.includes(q)) return false;
+      }
+      return true;
+    });
+    $("count").textContent = `共 ${list.length} 家企业`;
+    $("cards").innerHTML = list.map(c => `
+      <a class="company-card" href="${esc(c.detail_url)}">
+        <div class="name">${esc(c.name)}</div>
+        <div class="rows">
+          <span>中标次数 <b>${c.count}</b></span>
+          <span>累计金额 <b>${c.total_amount ? Number(c.total_amount).toFixed(1) + " 万元" : "未披露"}</b></span>
+          <span>活跃地区 <b>${esc((c.cities || []).join("、") || "—")}</b></span>
+          <span>主要类别 <b>${esc((c.categories || []).slice(0, 2).join("、") || "—")}</b></span>
+        </div>
+        <div class="foot">
+          <span class="badge ${esc(c.intent_class)}">关注度 ${esc(c.intent)}</span>
+          <span class="muted">最近 ${esc(c.latest || "—")}</span>
+        </div>
+      </a>
+    `).join("") || `<div class="empty" style="grid-column:1/-1;">没有符合条件的企业</div>`;
+  }
+
+  ["q", "intent", "city"].forEach(id => {
+    $(id).addEventListener(id === "q" ? "input" : "change", render);
+  });
+  render();
+</script>
+{% endblock %}
